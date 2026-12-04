@@ -417,6 +417,24 @@
         "MANTA"
       ],
       "updated": "2026-11-13"
+    },
+    {
+      "id": "generic-rpm-build-version-update",
+      "title": "Update a program and build a clean RPM (RHEL)",
+      "category": "procedures",
+      "tags": [
+        "rpm",
+        "rpmbuild",
+        "rhel",
+        "tar",
+        "git",
+        "packaging",
+        "versioning"
+      ],
+      "command": "cd ~/example-project\ngrep -E '^(Name|Version|Release|Source0):' packaging/example.spec\ngrep -A 35 '^%install' packaging/example.spec",
+      "body": "Reusable procedure for an ordinary RPM-packaged application. Example names and versions below are fictional; substitute your own project values and required files.\n\n1. Enter the project directory: `cd ~/example-project`.\n2. Edit the spec: `vi packaging/example.spec`. Update Version (for example, 1.0.1), save with Esc then :wq. Check Name, Version, Release and Source0 using the commands above.\n3. Inspect the %install section and any other build sections to identify all required source files. Verify they exist with `ls -l app.py helper.py example.desktop`. These three files are only an example.\n4. Prepare the standard RPM source directory if needed: `mkdir -p ~/rpmbuild/SOURCES`.\n5. Create a clean source archive with an explicit allowlist. Example:\n`tar -czf ~/rpmbuild/SOURCES/example-1.0.1.tar.gz --transform='s,^,example-1.0.1/,' app.py helper.py example.desktop`\n6. Verify contents: `tar -tzf ~/rpmbuild/SOURCES/example-1.0.1.tar.gz`. Every file should have the expected versioned root prefix. No backups, hidden files, Git metadata or previous archives unless explicitly required by the build.\n7. Build: `rpmbuild -ba ~/example-project/packaging/example.spec`.\n8. Confirm the Wrote: lines and check `ls -l ~/rpmbuild/RPMS/ ~/rpmbuild/SRPMS/`. The binary RPM is in an architecture subdirectory (for example noarch); the source RPM is in SRPMS. Keep the previous known-good version.\n9. Review and commit intended changes with `git status`, `git --no-pager diff`, `git add app.py packaging/example.spec`, `git commit -m 'Update application to 1.0.1'`, and `git log -1 --oneline`. Adjust the staged file list to the actual changes. If a file contains unrelated edits, use `git add -p` to select the intended hunks.\n10. Test the resulting package in a disposable environment before treating it as a validated baseline.",
+      "gotcha": "Do not use tar with . or git add . blindly. The archive filename and top-level directory must match the spec's Source0 and %prep expectations. A successful RPM build does not prove runtime correctness. This workflow assumes an existing RPM spec and build tools; other package formats differ.",
+      "updated": "2026-12-04"
     }
   ]
 }
