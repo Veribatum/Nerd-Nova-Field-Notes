@@ -452,6 +452,39 @@
       "body": "1. Insert the writable data disc and close any file-manager windows displaying it.\n2. Run `lsblk -o NAME,TYPE,SIZE,MODEL` to identify the optical drive (usually /dev/sr0). Substitute the actual device if different.\n3. If the disc is mounted, run `udisksctl unmount -b /dev/sr0` without ejecting it. If it is already unmounted, skip this step.\n4. Run `xorriso -outdev /dev/sr0 -toc` to inspect the media status, existing sessions and remaining space. Confirm the disc is writable or appendable and has sufficient space.\n5. Put ordinary files intended for burning into a dedicated folder in your home directory. Example: `mkdir -p ~/example-folder`. Check its contents with `ls -lh ~/example-folder`.\n6. For a compatible blank or appendable ISO data disc, run `xorriso -dev /dev/sr0 -map ~/example-folder /example-folder -commit -eject all`. The first folder is the source on the computer; the second is its destination path on the disc. They may have the same name. Choose a unique destination path when preserving older files. This writes a new session rather than formatting the disc.\n7. Wait for the write to complete successfully. Reinsert the disc and open it in the file manager to verify the files are readable.\n\nIf `cdrecord -scanbus` reports an unsupported option because cdrecord is implemented using xorriso, identify the drive with lsblk instead.",
       "gotcha": "Do not blank or format a disc containing files you want to keep. A closed/non-appendable disc cannot receive another session. Close the file manager and unmount the disc if the drive reports that it is busy. The device and folder names are examples.",
       "updated": "2026-12-04"
+    },
+    {
+      "id": "ovs-uplink-vlan-check-20261207",
+      "title": "OVS uplink — inspect and correct native VLAN tag",
+      "category": "troubleshooting",
+      "tags": [
+        "nmcli",
+        "ovs",
+        "vlan",
+        "uplink",
+        "voip"
+      ],
+      "command": "nmcli device status\nnmcli -f NAME,TYPE,DEVICE connection show --active\nsudo nmcli con edit \"PHYSICAL_PROFILE\"\nprint\nquit\nsudo nmcli con edit \"OVS_PORT_PROFILE\"\nprint\nset ovs-port.tag VLAN_ID\nsave persistent\nquit",
+      "body": "1. Identify the physical Ethernet interface and its active NetworkManager profile.\n2. Edit that profile; enter `p` (print) to display settings. Find `connection.controller` or `connection.master` and record the OVS port profile. Enter `quit` (or `q`).\n3. Edit the recorded virtual port profile (for example, virtual port 2). Enter `p` and inspect `ovs-port.tag`, `ovs-port.trunks`, and `ovs-port.vlan-mode`.\n4. If the native VLAN tag is missing or incorrect, set the approved VLAN ID using `set ovs-port.tag VLAN_ID` (replace VLAN_ID with the number). Print again and save persistently. Apply the profile change using the approved lab procedure; verify live OVS settings with `sudo ovs-vsctl --columns=name,tag,trunks,vlan_mode list Port`.\n5. Retest node registration and bidirectional ping.\nLab lesson: a missing native tag was suspected of classifying incoming untagged traffic into the wrong VLAN. Check the actual native VLAN and trunk design, not just link status.",
+      "gotcha": "A blank tag does not universally mean VLAN 1; behavior depends on port mode and surrounding configuration. Do not assume a VLAN number or alter trunks without confirming the intended design. Saving a profile may not apply it to the active connection; reactivation can disrupt traffic.",
+      "updated": "2026-12-07"
+    },
+    {
+      "id": "ovs-router-dhcp-nic-trace-20261207",
+      "title": "Trace virtual router DHCP interface to OVS port",
+      "category": "troubleshooting",
+      "tags": [
+        "ssh",
+        "router",
+        "dhcp",
+        "virt-manager",
+        "nmcli",
+        "ovs"
+      ],
+      "command": "ssh USER@ROUTER_IP\nshow ip interface brief\nexit\nsudo nmcli con edit \"OVS_PORT_PROFILE\"\nprint\nquit",
+      "body": "Use this branch if the physical uplink VLAN check does not explain the fault.\n1. SSH to the virtual router using the authorized account. Run `show ip interface brief` in the router CLI; locate the interface with DHCP in the Method column.\n2. Open Virtual Machine Manager, select the virtual router VM, and open its hardware details.\n3. Locate the corresponding NIC. For example, GigabitEthernet3 may correspond to the third NIC in the lab layout; verify using MAC addresses or interface mapping rather than assuming order.\n4. Record the NIC device/source bridge name and identify the corresponding virtual port profile on the RHEL host. Use `sudo ovs-vsctl show` and `nmcli connection show` to confirm the mapping if needed.\n5. On the host, run `sudo nmcli con edit \"OVS_PORT_PROFILE\"`, substituting the matching virtual port profile. Enter `p` to inspect the tag, trunks, and VLAN mode. If a tag is wrong, follow the uplink note's correction and verification steps using the approved VLAN.",
+      "gotcha": "Router CLI commands are not Linux shell commands. NIC ordering is a lab-specific heuristic; verify the actual mapping. No operational IPs or VLAN assignments are included.",
+      "updated": "2026-12-07"
     }
   ]
 }
